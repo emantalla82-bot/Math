@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة القيمة المنزلية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(to right, #6EE7B7, #3B82F6);
+        }
+        .container {
+            max-width: 900px;
+        }
+        .btn-option {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .btn-option:hover:not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .btn-option.selected {
+            border-color: #3B82F6;
+            background-color: #BFDBFE;
+            color: #1E40AF;
+        }
+        .btn-option.correct {
+            background-color: #10B981;
+            color: white;
+            border-color: #059669;
+        }
+        .btn-option.incorrect {
+            background-color: #EF4444;
+            color: white;
+            border-color: #DC2626;
+        }
+        .pulse {
+            animation: pulse-animation 2s infinite;
+        }
+        @keyframes pulse-animation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .glass-bg {
+            background-color: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="container bg-white rounded-3xl p-6 md:p-12 shadow-2xl transition-all duration-500 ease-in-out">
+        
+        <!-- Welcome Screen -->
+        <div id="name-screen" class="active flex flex-col items-center text-center">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4 animate-pulse">مرحباً بك في لعبة القيمة المنزلية</h1>
+            <p class="text-lg md:text-xl text-gray-600 mb-8">
+                من معلمتك إيمان طلاع. أدخلي اسمك لنبدأ اللعبة.
+            </p>
+            <img src="https://placehold.co/200x200/FCA5A5/6B21A8?text=معلمة" alt="Teacher Illustration" class="w-32 h-32 md:w-48 md:h-48 rounded-full mb-6">
+            <input type="text" id="student-name" placeholder="اكتبي اسمك هنا..." class="w-full md:w-3/4 p-4 text-center text-xl rounded-full border-2 border-gray-300 focus:outline-none focus:border-blue-500 transition-all duration-300">
+            <button id="start-btn" onclick="startGame()" class="mt-8 px-8 py-4 bg-green-500 text-white font-bold text-xl rounded-full shadow-lg hover:bg-green-600 transition-all duration-300 transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed pulse" disabled>
+                ابدئي اللعبة
+            </button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">العب وتعلمي</h1>
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-4">
+                <div id="progress" class="bg-blue-600 h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+            <div id="question-container" class="bg-gray-50 rounded-xl p-6 shadow-inner text-right">
+                <!-- سيتم إضافة الأسئلة هنا بواسطة الجافاسكريبت -->
+            </div>
+            <div class="text-lg font-bold mt-4 text-center" id="feedback"></div>
+            <div class="flex justify-center gap-4 mt-6">
+                <button id="check-answer" onclick="checkAnswer()" class="px-8 py-4 bg-blue-500 text-white font-bold text-xl rounded-full shadow-lg hover:bg-blue-600 transition-all duration-300 transform hover:scale-105" style="display: none;">
+                    تحقق من الإجابة
+                </button>
+                <button id="next-question" onclick="nextQuestion()" class="px-8 py-4 bg-purple-500 text-white font-bold text-xl rounded-full shadow-lg hover:bg-purple-600 transition-all duration-300 transform hover:scale-105" style="display: none;">
+                    السؤال التالي
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="result-screen" class="hidden flex flex-col items-center text-center">
+            <h2 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">نتيجتك</h2>
+            <div class="glass-bg p-8 rounded-full mb-6 w-48 h-48 flex items-center justify-center border-4 border-white shadow-lg animate-bounce-slow">
+                <p class="text-5xl md:text-6xl font-extrabold text-blue-800"><span id="final-score-value">0</span> / <span id="total-questions-final"></span></p>
+            </div>
+            <div class="bg-blue-100 p-6 rounded-xl w-full text-center">
+                <p id="encouragement-message" class="text-lg text-gray-700"></p>
+                <p class="teacher-signature text-blue-800 italic mt-4">معلمتك إيمان طلاع</p>
+            </div>
+            <button onclick="restartGame()" class="mt-8 px-8 py-4 bg-green-500 text-white font-bold text-xl rounded-full shadow-lg hover:bg-green-600 transition-all duration-300 transform hover:scale-105">
+                العب مرة أخرى
+            </button>
+        </div>
+    </div>
+
+    <!-- Audio elements -->
+    <audio id="bg-music" src="https://assets.mixkit.co/active-downloads/free/176.mp3" loop></audio>
+    <audio id="correct-sound" src="https://assets.mixkit.co/active-downloads/free/35.mp3"></audio>
+    <audio id="incorrect-sound" src="https://assets.mixkit.co/active-downloads/free/39.mp3"></audio>
+
+    <script>
+        // البيانات الأساسية
+        const student = { name: "", score: 0 };
+        const originalQuestions = [
+            {
+                type: "place_value",
+                question: "ما هي منزلة الرقم 5 في العدد 3582؟",
+                options: ["آحاد", "عشرات", "مئات", "آلاف"],
+                correctAnswer: 2,
+                rationale: "الرقم 5 يقع في المنزلة الثالثة من اليمين، وهي منزلة المئات."
+            },
+            {
+                type: "place_value",
+                question: "ما هي قيمة الرقم 7 في العدد 4721؟",
+                options: ["7", "70", "700", "7000"],
+                correctAnswer: 2,
+                rationale: "الرقم 7 يقع في منزلة المئات، وقيمته هي 700."
+            },
+            {
+                type: "read_number",
+                question: "كيف نقرأ العدد 6304؟",
+                options: ["ستة آلاف وثلاثمئة وأربعة", "ستة آلاف وثلاثمئة وأربعون", "ستة آلاف وثلاثة وأربعون", "ستة آلاف وثلاثمئة وأربعة وأربعون"],
+                correctAnswer: 0,
+                rationale: "العدد 6304 يقرأ: ستة آلاف (6000) وثلاثمئة (300) وأربعة (4)."
+            },
+            {
+                type: "analytical",
+                question: "ما هي الكتابة التحليلية للعدد 8205؟",
+                options: ["8000 + 200 + 5", "8000 + 200 + 50", "800 + 20 + 5", "8000 + 205"],
+                correctAnswer: 0,
+                rationale: "الكتابة التحليلية للعدد 8205 هي 8000 (آلاف) + 200 (مئات) + 5 (آحاد)."
+            },
+            {
+                type: "place_value",
+                question: "في العدد 1947، ما هي منزلة الرقم 9؟",
+                options: ["آحاد", "عشرات", "مئات", "آلاف"],
+                correctAnswer: 2,
+                rationale: "الرقم 9 يقع في منزلة المئات."
+            }
+        ];
+
+        let questions = [...originalQuestions]; // نسخة من الأسئلة ليتم خلطها
+        let currentQuestion = 0;
+        let selectedOption = null;
+
+        // Audio elements
+        const bgMusic = document.getElementById('bg-music');
+        const correctSound = document.getElementById('correct-sound');
+        const incorrectSound = document.getElementById('incorrect-sound');
+        
+        // UI elements
+        const nameInput = document.getElementById('student-name');
+        const startBtn = document.getElementById('start-btn');
+        const nameScreen = document.getElementById('name-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionContainer = document.getElementById('question-container');
+        const checkAnswerBtn = document.getElementById('check-answer');
+        const nextQuestionBtn = document.getElementById('next-question');
+        const feedbackEl = document.getElementById('feedback');
+        const progressEl = document.getElementById('progress');
+        const finalScoreValueEl = document.getElementById('final-score-value');
+        const totalQuestionsFinalEl = document.getElementById('total-questions-final');
+        const encouragementMessageEl = document.getElementById('encouragement-message');
+
+        // Event listeners
+        nameInput.addEventListener('input', () => {
+            startBtn.disabled = nameInput.value.trim() === '';
+        });
+
+        // دالة لخلط الأسئلة
+        function shuffleQuestions() {
+            for (let i = questions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [questions[i], questions[j]] = [questions[j], questions[i]];
+            }
+        }
+
+        function startGame() {
+            student.name = nameInput.value.trim();
+            if (student.name) {
+                // خلط الأسئلة قبل بدء اللعبة
+                shuffleQuestions();
+                
+                nameScreen.classList.remove('active');
+                nameScreen.classList.add('hidden');
+                gameScreen.classList.remove('hidden');
+                gameScreen.classList.add('active');
+                try {
+                    bgMusic.volume = 0.3;
+                    bgMusic.play();
+                } catch (e) {
+                    console.error('Autoplay prevented:', e);
+                }
+                showQuestion();
+            }
+        }
+
+        function showQuestion() {
+            const questionData = questions[currentQuestion];
+            questionContainer.innerHTML = `
+                <div class="question text-right">
+                    <h2 class="text-xl md:text-2xl font-bold text-gray-700 mb-2">السؤال ${currentQuestion + 1} من ${questions.length}</h2>
+                    <p class="text-lg md:text-xl text-gray-600">${questionData.question}</p>
+                </div>
+                <div class="options grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                    ${questionData.options.map((option, index) => 
+                        `<div class="btn-option bg-gray-200 text-gray-800 font-bold p-4 rounded-xl text-center cursor-pointer hover:bg-gray-300" onclick="selectOption(${index})">${option}</div>`
+                    ).join('')}
+                </div>
+            `;
+            
+            checkAnswerBtn.style.display = 'block';
+            nextQuestionBtn.style.display = 'none';
+            feedbackEl.innerHTML = '';
+            
+            updateProgress();
+            selectedOption = null;
+        }
+
+        function selectOption(index) {
+            Array.from(document.querySelectorAll('.btn-option')).forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            const optionElement = questionContainer.querySelector(`.btn-option:nth-child(${index + 1})`);
+            if (optionElement) {
+                optionElement.classList.add('selected');
+                selectedOption = index;
+            }
+        }
+
+        function checkAnswer() {
+            if (selectedOption === null) {
+                feedbackEl.innerHTML = "الرجاء اختيار إجابة أولاً.";
+                feedbackEl.style.color = "#EF4444";
+                return;
+            }
+            
+            const questionData = questions[currentQuestion];
+            const optionElements = Array.from(document.querySelectorAll('.btn-option'));
+            
+            optionElements.forEach(btn => btn.classList.add('disabled', 'pointer-events-none'));
+            
+            const selectedElement = optionElements[selectedOption];
+            const correctElement = optionElements[questionData.correctAnswer];
+            
+            if (selectedOption === questionData.correctAnswer) {
+                selectedElement.classList.add('correct');
+                feedbackEl.innerHTML = "إجابة صحيحة! 🎉";
+                feedbackEl.style.color = "#10B981";
+                student.score++;
+                try { correctSound.play(); } catch (e) {}
+            } else {
+                selectedElement.classList.add('incorrect');
+                correctElement.classList.add('correct');
+                feedbackEl.innerHTML = "إجابة خاطئة. الإجابة الصحيحة هي: " + questionData.options[questionData.correctAnswer] + "<br>" + questionData.rationale;
+                feedbackEl.style.color = "#EF4444";
+                try { incorrectSound.play(); } catch (e) {}
+            }
+            
+            checkAnswerBtn.style.display = 'none';
+            nextQuestionBtn.style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function updateProgress() {
+            const progress = (currentQuestion / questions.length) * 100;
+            progressEl.style.width = `${progress}%`;
+        }
+
+        function showResults() {
+            gameScreen.classList.remove('active');
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('active');
+
+            bgMusic.pause();
+            bgMusic.currentTime = 0;
+
+            finalScoreValueEl.textContent = student.score;
+            totalQuestionsFinalEl.textContent = questions.length;
+            
+            const percentage = (student.score / questions.length) * 100;
+            let message = "";
+            if (percentage >= 80) {
+                message = `أحسنتِ يا ${student.name}! لقد حققتِ نتيجة رائعة. أنتِ مبدعة في فهم الأعداد!`;
+            } else if (percentage >= 60) {
+                message = `عمل ممتاز يا ${student.name}! يمكنكِ أن تصبحي أفضل مع القليل من المراجعة.`;
+            } else {
+                message = `لا بأس يا ${student.name}، يمكنكِ المحاولة مرة أخرى. أنا هنا لمساعدتكِ.`;
+            }
+            encouragementMessageEl.innerHTML = message;
+        }
+
+        function restartGame() {
+            currentQuestion = 0;
+            student.score = 0;
+            questions = [...originalQuestions]; // إعادة الأسئلة الأصلية قبل الخلط
+            shuffleQuestions(); // خلط الأسئلة مجدداً
+            
+            nameInput.value = '';
+            nameScreen.classList.remove('hidden');
+            nameScreen.classList.add('active');
+            resultScreen.classList.remove('active');
+            resultScreen.classList.add('hidden');
+            startBtn.disabled = true;
+        }
+    </script>
+</body>
+</html>
